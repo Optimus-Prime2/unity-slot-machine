@@ -27,18 +27,22 @@ public class Reel : MonoBehaviour
 
     while (timer < duration)
     {
-        // Move entire reel down
+        // Gradually increase reel speed
         speed = Mathf.MoveTowards(speed, maxSpeed, 2000f * Time.deltaTime);
+
+        // Gradually slow down before stopping
         if(timer> duration - 0.4f){
             speed = Mathf.MoveTowards(speed, 0, 900 * Time.deltaTime);
         }
+
+        // move the entire reel downward
         reelContent.anchoredPosition += Vector2.down * speed * Time.deltaTime;
 
         foreach (Image img in reelImages)
         {
             RectTransform rt = img.rectTransform;
 
-            // Symbol has gone below visible area
+            // recycle symbol that ove below the visible area
             if (rt.anchoredPosition.y + reelContent.anchoredPosition.y < -150f)
             {
                 // Find highest symbol
@@ -50,20 +54,23 @@ public class Reel : MonoBehaviour
                         highestY = other.rectTransform.anchoredPosition.y;
                 }
 
-                // Move current symbol to top
+                // Move recycled symbol to top
                 rt.anchoredPosition = new Vector2(
                     rt.anchoredPosition.x,
                     highestY + spacing
                 );
 
-                // Give it a random sprite
+                // assign a new random symbol
                 img.sprite = Symbols[Random.Range(0, Symbols.Length)];
             }
         }
 
         timer += Time.deltaTime;
         yield return null;
+
+    
     }
+    // snap the reel to the nearest symbol position
     float y = reelContent.anchoredPosition.y;
     float target = Mathf.Round(y/spacing)* spacing;
     reelContent.anchoredPosition = new Vector2(
@@ -71,6 +78,7 @@ public class Reel : MonoBehaviour
         target
     );
 
+    // find the symbol closest to the center of the viewport
     Image centerImage = reelImages[0];
     float minDistance = Mathf.Infinity;
     float centerY = reelContent.parent.position.y;
@@ -80,16 +88,20 @@ public class Reel : MonoBehaviour
             minDistance = distance;
             centerImage = img;
         }
-    Debug.Log(
-    gameObject.name +
-    " Center Image: " + centerImage.name +
-    " Sprite: " + centerImage.sprite.name);
     }
+    //store the index of the centered symbol
     for(int i =0; i < Symbols.Length; i++){
         if(centerImage.sprite == Symbols[i]){
             finalIndex =i;
             break;
         }
+    }
+    
+    // play reel stop sound
+    GameManager gm = FindFirstObjectByType<GameManager>();
+    if (gm != null)
+    {
+        gm.audioSource.PlayOneShot(gm.stopSound);
     }
 }
     
